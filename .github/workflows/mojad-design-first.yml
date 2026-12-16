@@ -18,6 +18,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Test PR evidence input handling
+        run: python3 -B -m unittest discover -s tests/security -p 'test_*.py'
+
       - name: Inspect PR template
         shell: bash
         run: |
@@ -28,6 +31,8 @@ jobs:
           echo "PR safety template exists."
 
       - name: Require evidence language for sensitive changes
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
         shell: bash
         run: |
           set -euo pipefail
@@ -48,14 +53,7 @@ jobs:
           if [ "$SENSITIVE" = true ]; then
             echo "Sensitive files detected."
 
-            BODY="${{ github.event.pull_request.body }}"
-
-            if ! printf '%s' "$BODY" | grep -Eiq \
-              'EVIDENCE|SOURCE OF TRUTH|OWNER|ROLLBACK|APPROVAL'; then
-
-              echo "::error::Sensitive PR lacks required evidence/source-of-truth/owner/rollback/approval information."
-              exit 1
-            fi
+            bash scripts/ci/check-pr-evidence.sh
           fi
 
       - name: Confirm design-first policy
